@@ -22,35 +22,51 @@ export default function App() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  // Restore session from localStorage on page load
+  // Restore session from localStorage on page load, or handle OAuth callback
   useEffect(() => {
-    const saved = getSavedUser();
-    if (saved?.role) {
-      setUserRole(saved.role as UserRole);
-      setCurrentPage(roleToPage(saved.role));
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
+    
+    if (code) {
+      // Clear the URL so we don't process code twice
+      window.history.replaceState({}, document.title, window.location.pathname);
+      handleOAuthCallback(code);
+    } else {
+      const saved = getSavedUser();
+      if (saved?.role) {
+        setUserRole(saved.role as UserRole);
+        setCurrentPage(roleToPage(saved.role));
+      }
     }
   }, []);
+
+  const handleOAuthCallback = async (code: string) => {
+    setIsLoggingIn(true);
+    setLoginError(null);
+    try {
+      const result = await authApi.passportCallback(code);
+      setUserRole(result.role as UserRole);
+      setCurrentPage(roleToPage(result.role));
+      setIsLoginModalOpen(false);
+    } catch (err: any) {
+      const msg = err?.response?.data?.detail ?? 'Ошибка авторизации через PASSPORT.RUDN';
+      setLoginError(msg);
+      setIsLoginModalOpen(true);
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const handleLoginSuccess = (role: UserRole) => {
+    setUserRole(role);
+    setCurrentPage(roleToPage(role));
+    setIsLoginModalOpen(false);
+  };
 
   const roleToPage = (role: string): Page => {
     if (role === 'student') return 'student';
     if (role === 'support') return 'support';
     return 'attendance';
-  };
-
-  const handleLogin = async (username: string, password: string) => {
-    setIsLoggingIn(true);
-    setLoginError(null);
-    try {
-      const result = await authApi.login(username, password);
-      setUserRole(result.role as UserRole);
-      setCurrentPage(roleToPage(result.role));
-      setIsLoginModalOpen(false);
-    } catch (err: any) {
-      const msg = err?.response?.data?.detail ?? 'Ошибка подключения к серверу';
-      setLoginError(msg);
-    } finally {
-      setIsLoggingIn(false);
-    }
   };
 
   const handleLogout = () => {
@@ -75,6 +91,7 @@ export default function App() {
             activeTab={currentPage}
             showSettings={userRole === 'superadmin'}
             onSettings={() => setIsSuperAdminModalOpen(true)}
+            userRole={userRole}
           />
         );
       case 'statistics':
@@ -85,6 +102,7 @@ export default function App() {
             activeTab={currentPage}
             showSettings={userRole === 'superadmin'}
             onSettings={() => setIsSuperAdminModalOpen(true)}
+            userRole={userRole}
           />
         );
       case 'student':
@@ -95,6 +113,7 @@ export default function App() {
             onLogout={handleLogout}
             onTabChange={handleTabChange}
             activeTab={currentPage}
+            userRole={userRole}
           />
         );
       default:
@@ -113,9 +132,7 @@ export default function App() {
       <LoginModal
         isOpen={isLoginModalOpen}
         onClose={() => { setIsLoginModalOpen(false); setLoginError(null); }}
-        onLogin={handleLogin}
-        error={loginError}
-        isLoading={isLoggingIn}
+        onSuccess={handleLoginSuccess}
       />
 
       <SuperAdminModal

@@ -1,18 +1,73 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { MessageCircle, X, Send } from 'lucide-react';
 import { GlassCard } from './GlassCard';
 import { Input } from './Input';
 import { Button } from './Button';
+import { supportApi, Ticket, TicketMessage } from '../../api/support';
+import { WS_URL } from '../../api/client';
 
 export function SupportWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [message, setMessage] = useState('');
+  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
 
-  const messages = [
-    { id: 1, text: 'Здравствуйте! Чем могу помочь?', isSupport: true },
-    { id: 2, text: 'Не могу войти в систему', isSupport: false },
-    { id: 3, text: 'Попробуйте восстановить пароль через форму входа', isSupport: true },
-  ];
+  useEffect(() => {
+    if (isOpen && !ticket) {
+      loadTicket();
+    }
+  }, [isOpen]);
+
+  const loadTicket = async () => {
+    try {
+      const data = await supportApi.getMyTicket();
+      setTicket(data);
+    } catch (e) {
+      console.error('Failed to load ticket', e);
+    }
+  };
+
+  useEffect(() => {
+    const ws = new WebSocket(WS_URL);
+    
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      if (data.type === 'new_message') {
+        const msg = data.message as TicketMessage;
+        setTicket(prev => {
+          if (prev && prev.id === msg.ticket_id) {
+            // Check if msg already exists to avoid duplicates from handleSend
+            if (!prev.messages.find(m => m.id === msg.id)) {
+              if (msg.is_support === 1) {
+                // Play sound if support replied
+                new Audio('/notification.mp3').play().catch(() => {});
+              }
+              return { ...prev, messages: [...prev.messages, msg] };
+            }
+          }
+          return prev;
+        });
+      }
+    };
+
+    return () => {
+      ws.close();
+    };
+  }, []);
+
+  const handleSend = async () => {
+    if (!message.trim() || !ticket) return;
+    setIsLoading(true);
+    try {
+      const newMsg = await supportApi.sendMessage(ticket.id, message);
+      setTicket({ ...ticket, messages: [...ticket.messages, newMsg] });
+      setMessage('');
+    } catch (e) {
+      console.error('Failed to send message', e);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <>
@@ -40,19 +95,24 @@ export function SupportWidget() {
             </div>
 
             {/* Messages */}
-            <div className="h-64 overflow-y-auto mb-4 space-y-3 pr-2">
-              {messages.map(msg => (
+            <div className="h-64 overflow-y-auto mb-4 space-y-3 pr-2 flex flex-col">
+              {(!ticket || ticket.messages.length === 0) && (
+                <p className="text-[rgba(242,242,242,0.5)] text-sm text-center mt-4">
+                  Опишите вашу проблему, и мы постараемся помочь.
+                </p>
+              )}
+              {ticket?.messages.map(msg => (
                 <div
                   key={msg.id}
                   className={`
                     p-3 rounded-2xl max-w-[80%]
-                    ${msg.isSupport
+                    ${msg.is_support
                       ? 'bg-[rgba(255,255,255,0.1)] mr-auto'
                       : 'bg-[#FF3B00]/20 ml-auto'
                     }
                   `}
                 >
-                  <p className="text-sm text-[#F2F2F2]">{msg.text}</p>
+                  <p className="text-sm text-[#F2F2F2] whitespace-pre-wrap">{msg.text}</p>
                 </div>
               ))}
             </div>
@@ -64,15 +124,17 @@ export function SupportWidget() {
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="Введите сообщение..."
                 className="flex-1"
+                disabled={isLoading || !ticket}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') {
-                    setMessage('');
+                    handleSend();
                   }
                 }}
               />
               <button
-                onClick={() => setMessage('')}
-                className="p-3 rounded-full bg-[#FF3B00] text-white hover:bg-[#FF3B00]/90 transition-colors"
+                onClick={handleSend}
+                disabled={isLoading || !ticket}
+                className="p-3 rounded-full bg-[#FF3B00] text-white hover:bg-[#FF3B00]/90 transition-colors disabled:opacity-50"
               >
                 <Send size={20} />
               </button>

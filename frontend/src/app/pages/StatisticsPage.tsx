@@ -14,6 +14,7 @@ interface StatisticsPageProps {
   activeTab?: string;
   showSettings?: boolean;
   onSettings?: () => void;
+  userRole?: string;
 }
 
 const EMPTY_STATS: AttendanceStats = {
@@ -24,7 +25,7 @@ const EMPTY_STATS: AttendanceStats = {
   by_date: [],
 };
 
-export function StatisticsPage({ onLogout, onTabChange, activeTab = 'statistics', showSettings, onSettings }: StatisticsPageProps) {
+export function StatisticsPage({ onLogout, onTabChange, activeTab = 'statistics', showSettings, onSettings, userRole }: StatisticsPageProps) {
   const [activeSubTab, setActiveSubTab] = useState('general');
   const [groups, setGroups] = useState<Group[]>([]);
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
@@ -91,6 +92,7 @@ export function StatisticsPage({ onLogout, onTabChange, activeTab = 'statistics'
           activeTab={activeTab}
           showSettings={showSettings}
           onSettings={onSettings}
+          userRole={userRole}
         />
 
         {/* Sub tabs */}

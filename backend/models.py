@@ -115,3 +115,27 @@ class UserGroupAssignment(Base):
 
     user = relationship("User", back_populates="group_assignments")
     group = relationship("Group", back_populates="assignments")
+
+
+class Ticket(Base):
+    __tablename__ = "tickets"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, unique=True)  # One open ticket per user for simplicity
+    created_at = Column(DateTime, default=datetime.utcnow)
+    is_closed = Column(Integer, default=0)
+
+    user = relationship("User", backref="ticket")
+    messages = relationship("TicketMessage", back_populates="ticket", cascade="all, delete-orphan")
+
+
+class TicketMessage(Base):
+    __tablename__ = "ticket_messages"
+
+    id = Column(Integer, primary_key=True, index=True)
+    ticket_id = Column(Integer, ForeignKey("tickets.id"), nullable=False)
+    text = Column(Text, nullable=False)
+    is_support = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    ticket = relationship("Ticket", back_populates="messages")

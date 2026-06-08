@@ -16,6 +16,7 @@ interface AttendancePageProps {
   activeTab?: string;
   showSettings?: boolean;
   onSettings?: () => void;
+  userRole?: string;
 }
 
 const STATUS_COLORS: Record<AttendanceStatus, string> = {
@@ -25,7 +26,7 @@ const STATUS_COLORS: Record<AttendanceStatus, string> = {
   absent: '#FF6B6B',
 };
 
-export function AttendancePage({ onLogout, onTabChange, activeTab = 'attendance', showSettings, onSettings }: AttendancePageProps) {
+export function AttendancePage({ onLogout, onTabChange, activeTab = 'attendance', showSettings, onSettings, userRole }: AttendancePageProps) {
   const [groups, setGroups] = useState<Group[]>([]);
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
@@ -118,6 +119,7 @@ export function AttendancePage({ onLogout, onTabChange, activeTab = 'attendance'
           activeTab={activeTab}
           showSettings={showSettings}
           onSettings={onSettings}
+          userRole={userRole}
         />
 
         {/* Filters */}

@@ -5,6 +5,7 @@
 import axios from 'axios';
 
 const BASE_URL = 'http://localhost:8000/api';
+export const WS_URL = 'ws://localhost:8000/api/support/ws';
 const TOKEN_KEY = 'starostats_token';
 
 export const apiClient = axios.create({

@@ -176,3 +176,36 @@ class AssignmentOut(BaseModel):
     username: Optional[str] = None
     group_id: int
     group_name: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+# ─── Support ─────────────────────────────────────────────────────────────────
+
+class TicketMessageCreate(BaseModel):
+    text: str
+
+
+class TicketMessageOut(BaseModel):
+    id: int
+    ticket_id: int
+    text: str
+    is_support: int
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class TicketOut(BaseModel):
+    id: int
+    user_id: int
+    user_name: Optional[str] = None
+    user_group: Optional[str] = None
+    is_closed: int
+    created_at: datetime
+    messages: list[TicketMessageOut] = []
+
+    class Config:
+        from_attributes = True

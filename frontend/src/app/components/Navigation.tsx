@@ -7,6 +7,7 @@ interface NavigationProps {
   showSettings?: boolean;
   activeTab?: string;
   onTabChange?: (tab: string) => void;
+  userRole?: string;
 }
 
 export function Navigation({
@@ -14,13 +15,16 @@ export function Navigation({
   onSettings,
   showSettings = false,
   activeTab = 'attendance',
-  onTabChange
+  onTabChange,
+  userRole = 'guest'
 }: NavigationProps) {
-  const tabs = [
-    { id: 'attendance', label: 'Посещаемость' },
-    { id: 'statistics', label: 'Статистика' },
-    { id: 'support', label: 'Support' }
+  const allTabs = [
+    { id: 'attendance', label: 'Посещаемость', roles: ['superadmin', 'starosta'] },
+    { id: 'statistics', label: 'Статистика', roles: ['superadmin', 'starosta'] },
+    { id: 'support', label: 'Support', roles: ['superadmin', 'support'] }
   ];
+
+  const tabs = allTabs.filter(tab => tab.roles.includes(userRole));
 
   return (
     <nav className="mb-12">
